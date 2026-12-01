@@ -65,7 +65,6 @@ INSTANCES = {
     "FuelingProfileWeight": PROFILE["athlete_weight_kg"],
     "GapAmounts": LIVE["product_fit"]["fit"]["remaining_gap"],
     "ImportPrescriptionItem": CONTRACTS["import_calculated"]["prescriptions"][0],
-    "IntegrationStatusDetail": LIVE["integration_status"]["status"],
     "LegPrescription": LIVE["calculate_brick"]["legs"][0],
     "LinkedSessionTypeInfo": LIVE["activity_types"]["linked_session_types"][0],
     "MissingField": CONTRACTS["activity_full_banded"]["precision"]["missing_fields"][0],
@@ -108,12 +107,6 @@ INSTANCES = {
     "OrganizationSubscription": {"id": "sub_1", "org_id": "org_1", "partner_id": "partner_example", "type": "team",
                                  "seats": 10, "used_seats": 3, "status": "active", "start_date": 1700000000,
                                  "end_date": 1730000000, "created_at": 1700000000},
-    "IntegrationSyncResult": {"provider": "intervals_icu", "status": "completed", "activities_found": 2,
-                              "activities_synced": 2, "activities_skipped": 0, "prescription_tier": "full"},
-    "IntegrationSyncResponse": {"result": {"provider": "intervals_icu", "status": "completed", "activities_found": 2,
-                                           "activities_synced": 2, "activities_skipped": 0}, "request_id": "req_sync"},
-    "IntegrationDisconnectResponse": {"message": "Successfully disconnected intervals_icu",
-                                      "provider": "intervals_icu", "request_id": "req_disc"},
 }
 
 NON_MODELS = {

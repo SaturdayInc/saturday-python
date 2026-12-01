@@ -63,7 +63,7 @@ def test_retry_after_is_kept_on_typed_errors(status, klass):
     lambda c: c.activities.get("ath_1", ""),
     lambda c: c.knowledge.get_article(""),
     lambda c: c.coach.delete_webhook(""),
-    lambda c: c.integrations.status("", "ath_1"),
+    lambda c: c.organizations.get(""),
 ])
 def test_empty_path_segment_is_rejected_before_any_request(call):
     """Bug: _seg rejected "." and ".." for reaching another route but encoded
@@ -114,7 +114,7 @@ def test_readme_resource_table_lists_every_method():
     client = Saturday(api_key="sk_test_fake")
     try:
         for name in ("nutrition", "athletes", "activities", "onboarding", "reference", "infer", "partner",
-                     "webhooks", "organizations", "integrations", "testing", "meta", "knowledge"):
+                     "webhooks", "organizations", "testing", "meta", "knowledge"):
             actual = {m for m, _ in inspect.getmembers(getattr(client, name), predicate=inspect.ismethod)
                       if not m.startswith("_")}
             assert rows[name] == actual, f"README row for {name}: table {sorted(rows[name])} != client {sorted(actual)}"

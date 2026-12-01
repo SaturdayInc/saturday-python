@@ -278,19 +278,6 @@ def test_taken_external_id_raises_conflict_naming_the_athlete(make_client):
     assert len(calls) == 1
 
 
-def test_sync_posts_to_the_intervals_icu_route_with_sync_types(make_client):
-    seen = []
-    body = {"result": {"provider": "intervals_icu", "status": "completed", "activities_found": 1,
-                       "activities_synced": 1, "activities_skipped": 0}, "request_id": "req_1"}
-    client = make_client(lambda r: seen.append(r) or httpx.Response(200, json=body))
-    synced = client.integrations.sync("intervals_icu", athlete_id="ath_1", access_token="tok",
-                                      date_range={"start": "2026-11-01", "end": "2026-11-07"})
-    assert synced["result"]["activities_synced"] == 1
-    assert seen[0].url.path == "/v1/integrations/intervals_icu/sync"
-    assert json.loads(seen[0].content) == {"athlete_id": "ath_1", "access_token": "tok", "sync_types": ["activities"],
-                                           "date_range": {"start": "2026-11-01", "end": "2026-11-07"}}
-
-
 def test_erase_incomplete_is_raised_not_retried(make_client):
     calls = []
     client = make_client(lambda r: calls.append(r) or httpx.Response(503, json={"error": {
@@ -737,7 +724,6 @@ def test_5xx_json_errors_keep_their_code_and_retry_after(make_client, status):
     (lambda c: c.organizations.add_licenses("org_1", "sub_1", [{"athlete_id": "ath_1"}]), 1),
     (lambda c: c.activities.create("ath_1", type="run", duration_min=60), 1),
     (lambda c: c.activities.import_activities("ath_1", [{"type": "run", "duration_min": 60}]), 1),
-    (lambda c: c.integrations.sync("intervals_icu", athlete_id="ath_1", access_token="tok"), 1),
     (lambda c: c.knowledge.search("sodium"), 1),
     (lambda c: c.coach.apply_preset(scope="overall", preset="balanced"), 1),
     (lambda c: c.coach.register_webhook("https://example.com/hook"), 1),
@@ -749,7 +735,7 @@ def test_5xx_json_errors_keep_their_code_and_retry_after(make_client, status):
 ], ids=[
     "batch", "product-fit", "compare", "extract", "infer-activity", "infer-brick",
     "export", "onboarding-link", "webhook-create", "key-create", "key-rotate",
-    "license-grant", "activity-create", "activity-import", "sync", "knowledge-search",
+    "license-grant", "activity-create", "activity-import", "knowledge-search",
     "preset", "coach-webhook-register", "put-rules", "patch-athlete",
     "patch-subscription", "delete-webhook", "delete-coach-webhook",
 ])

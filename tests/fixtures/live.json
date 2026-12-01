@@ -2815,17 +2815,6 @@
       ]
     }
   },
-  "integration_status": {
-    "type": "IntegrationStatusResponse",
-    "body": {
-      "request_id": "req_188ac58bbdd9",
-      "status": {
-        "provider": "intervals_icu",
-        "connected": false,
-        "sync_count": 0
-      }
-    }
-  },
   "calculate_brick": {
     "type": "NutritionCalculateResponse",
     "body": {
