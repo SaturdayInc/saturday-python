@@ -302,18 +302,12 @@ def test_main_flows(live):
         client.organizations.create_subscription(org["id"], type="team", seats=5, start_date=1, end_date=2)
     assert restricted.value.code == "organization_subscription_restricted"
 
-    # Privacy and integrations
+    # Privacy
     consent = capture("consent", "ConsentRecord", client.athletes.record_consent(complete["id"], consent_type="analytics", granted=True))
     capture("consent_list", "ConsentListResponse", client.athletes.list_consent(complete["id"]))
     client.athletes.revoke_consent(complete["id"], consent["id"])
     exported = capture("export", "AthleteDataExport", client.athletes.export(complete["id"]))
     assert abs(exported["exported_at"] - time.time()) < 600
-    for provider in ("strava", "training_peaks"):
-        with pytest.raises(ValidationError) as refused_provider:
-            client.integrations.sync(provider, athlete_id=complete["id"], access_token="not-a-token")
-        assert refused_provider.value.code == "invalid_provider"
-    status = capture("integration_status", "IntegrationStatusResponse", client.integrations.status("intervals_icu", complete["id"]))
-    assert status["status"]["connected"] is False
     client.athletes.erase(partial["id"])
     with pytest.raises(NotFoundError):
         client.athletes.get(partial["id"])

@@ -39,14 +39,6 @@ LICENSES = {
     "licenses": [{"email": "sam@example.com", "added_at": 1700000000, "active": True, "athlete_id": "ath_1", "name": "Sam"}],
     "total": 1, "request_id": "req_lic",
 }
-# CONSTRUCTED from IntegrationSyncResponse in saturday/types.py.
-SYNCED = {
-    "result": {"provider": "intervals_icu", "status": "completed", "activities_found": 2,
-               "activities_synced": 2, "activities_skipped": 0, "prescription_tier": "full"},
-    "request_id": "req_sync",
-}
-# CONSTRUCTED from IntegrationDisconnectResponse (its docstring gives the message).
-DISCONNECTED = {"message": "Successfully disconnected intervals_icu", "provider": "intervals_icu", "request_id": "req_disc"}
 # CONSTRUCTED: nutrition.extract, infer.* and knowledge.* return Dict and no
 # response shape for them exists in this repository's docs, types or fixtures.
 EXTRACTED = {"product_name": "Example Gel", "per_serving": {"carb_g": 25.0, "sodium_mg": 50.0, "fluid_ml": 0.0}}
@@ -249,14 +241,7 @@ CASES = [
      "GET", "/v1/organizations/org_1/subscriptions/sub_1/licenses", {}, None, 200, LICENSES, "LicenseListResponse"),
     ("organizations-remove-license", lambda c: c.organizations.remove_license("org_1", "sub_1", "ath_1"),
      "DELETE", "/v1/organizations/org_1/subscriptions/sub_1/licenses/ath_1", {}, None, 204, None, None),
-    # integrations, testing, meta, knowledge
-    ("integrations-sync", lambda c: c.integrations.sync("intervals_icu", athlete_id="ath_1", access_token="tok"),
-     "POST", "/v1/integrations/intervals_icu/sync", {}, {"athlete_id": "ath_1", "access_token": "tok", "sync_types": ["activities"]},
-     200, SYNCED, "IntegrationSyncResponse"),
-    ("integrations-status", lambda c: c.integrations.status("intervals_icu", "ath_1"),
-     "GET", "/v1/integrations/intervals_icu/status", {"athlete_id": "ath_1"}, None, 200, LIVE["integration_status"], "IntegrationStatusResponse"),
-    ("integrations-disconnect", lambda c: c.integrations.disconnect("intervals_icu", "ath_1"),
-     "POST", "/v1/integrations/intervals_icu/disconnect", {}, {"athlete_id": "ath_1"}, 200, DISCONNECTED, "IntegrationDisconnectResponse"),
+    # testing, meta, knowledge
     ("testing-simulate-subscription", lambda c: c.testing.simulate_subscription("ath_1"),
      "POST", "/v1/test/athletes/ath_1/simulate-subscription", {}, {"active": True}, 200, LIVE["simulate_subscription"], "SimulateSubscriptionResponse"),
     ("meta-discovery", lambda c: c.meta.discovery(),
@@ -385,7 +370,7 @@ def test_case_table_covers_every_resource_method():
             "nutrition": client.nutrition, "athletes": client.athletes, "activities": client.activities,
             "onboarding": client.onboarding, "reference": client.reference, "infer": client.infer,
             "partner": client.partner, "webhooks": client.webhooks, "organizations": client.organizations,
-            "integrations": client.integrations, "testing": client.testing, "meta": client.meta,
+            "testing": client.testing, "meta": client.meta,
             "knowledge": client.knowledge, "coach": client.coach,
         }
         # coach.report_pdf returns bytes: its case is the separate test below.

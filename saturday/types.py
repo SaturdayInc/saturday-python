@@ -1519,60 +1519,7 @@ class AthleteDataExport(_AthleteDataExportRequired, total=False):
     consent: List[Dict[str, Any]]
 
 
-# --- Integrations and the test project ---
-
-
-IntegrationProvider = Literal["intervals_icu", "strava", "training_peaks"]
-"""The providers ``integrations.status`` and ``integrations.disconnect`` take."""
-
-SyncProvider = Literal["intervals_icu"]
-"""The provider ``integrations.sync`` takes. Strava and TrainingPeaks tokens are refused with a
-``ValidationError`` (``invalid_provider``)."""
-
-
-class _IntegrationStatusDetailRequired(TypedDict):
-    provider: IntegrationProvider
-    connected: bool
-    sync_count: int
-
-
-class IntegrationStatusDetail(_IntegrationStatusDetailRequired, total=False):
-    last_sync_at: int  # Unix seconds.
-    errors: List[str]
-
-
-class IntegrationStatusResponse(TypedDict):
-    status: IntegrationStatusDetail
-    request_id: str
-
-
-class _IntegrationSyncResultRequired(TypedDict):
-    provider: SyncProvider
-    # partial when some activities could not be stored, failed when none could or intervals.icu
-    # refused the token; errors says why.
-    status: Literal["completed", "partial", "failed"]
-    activities_found: int
-    activities_synced: int
-    activities_skipped: int  # Found but not stored: the activity's type names no sport the API supports.
-
-
-class IntegrationSyncResult(_IntegrationSyncResultRequired, total=False):
-    # Whether the athlete's prescriptions for these activities are exact (full) or ranges (teaser).
-    prescription_tier: Literal["full", "teaser"]
-    errors: List[str]
-
-
-class IntegrationSyncResponse(TypedDict):
-    result: IntegrationSyncResult
-    request_id: str
-
-
-class IntegrationDisconnectResponse(TypedDict):
-    """The connection you supplied is ended."""
-
-    message: str  # For example "Successfully disconnected intervals_icu".
-    provider: IntegrationProvider
-    request_id: str
+# --- The test project ---
 
 
 class SimulateSubscriptionResponse(TypedDict):

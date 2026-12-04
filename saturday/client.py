@@ -46,9 +46,6 @@ from saturday.types import (
     FuelingProfile,
     HealthResponse,
     ImportActivityRequest,
-    IntegrationDisconnectResponse,
-    IntegrationStatusResponse,
-    IntegrationSyncResponse,
     LicenseListResponse,
     NutritionCalculateResponse,
     OnboardingLink,
@@ -177,7 +174,6 @@ class Saturday:
         self.partner = _PartnerResource(self)
         self.webhooks = _WebhooksResource(self)
         self.organizations = _OrganizationsResource(self)
-        self.integrations = _IntegrationsResource(self)
         self.testing = _TestingResource(self)
         self.meta = _MetaResource(self)
         self.knowledge = _KnowledgeResource(self)
@@ -407,10 +403,8 @@ class _AthletesResource:
     def erase(self, athlete_id: str) -> None:
         """Erase everything Saturday holds for you about the athlete, for a right-to-erasure request.
 
-        Each provider connection you supplied for the athlete with ``integrations.sync`` is revoked
-        at the provider first; then the athlete and everything stored under them are deleted
-        (activities, those synced through your connections included, prescriptions, feedback,
-        consent records, usage logs) with the athlete's link to a Saturday account. A linked
+        The athlete and everything stored under them are deleted (activities, prescriptions,
+        feedback, consent records, usage logs) with the athlete's link to a Saturday account. A linked
         athlete's own Saturday account is not changed. A ``SaturdayError`` with status 503 and code
         ``provider_erasure_incomplete`` means a connection could not be revoked yet and nothing was
         deleted: call ``erase`` again.
@@ -705,47 +699,6 @@ class _OrganizationsResource:
         self._client.request(
             "DELETE", f"/v1/organizations/{_seg(org_id)}/subscriptions/{_seg(sub_id)}/licenses/{_seg(athlete_id)}"
         )
-
-
-class _IntegrationsResource:
-    def __init__(self, client: Saturday):
-        self._client = client
-
-    def sync(
-        self,
-        provider: str,
-        *,
-        athlete_id: str,
-        access_token: str,
-        date_range: Optional[Dict[str, str]] = None,
-        sync_types: Optional[List[str]] = None,
-    ) -> IntegrationSyncResponse:
-        """Fetch the activities of the intervals.icu user an access token belongs to and store each
-        as an activity of your athlete.
-
-        ``provider`` is ``"intervals_icu"``, the only one: Strava and TrainingPeaks tokens raise
-        ``ValidationError`` (``invalid_provider``). Send an OAuth access token your intervals.icu app
-        obtained from that user; the calls count against your app's intervals.icu limit.
-        ``date_range`` is ``{"start": "YYYY-MM-DD", "end": "YYYY-MM-DD"}``, both or neither; without
-        it, the last 7 days. ``sync_types`` defaults to ``["activities"]``. The result is under
-        ``result``.
-        """
-        body: Dict[str, Any] = {"athlete_id": athlete_id, "access_token": access_token, "sync_types": sync_types or ["activities"]}
-        if date_range is not None:
-            body["date_range"] = date_range
-        return self._client.request("POST", f"/v1/integrations/{_seg(provider)}/sync", json=body)
-
-    def status(self, provider: str, athlete_id: str) -> IntegrationStatusResponse:
-        """``provider``: ``intervals_icu``, ``strava`` or ``training_peaks``."""
-        return self._client.request("GET", f"/v1/integrations/{_seg(provider)}/status", params={"athlete_id": athlete_id})
-
-    def disconnect(self, provider: str, athlete_id: str) -> IntegrationDisconnectResponse:
-        """End the connection you supplied for the athlete with ``sync``: it is revoked at the
-        provider and its tokens are removed. Activities already synced stay. A linked athlete's own
-        connection to the provider in their Saturday account is not changed. A provider the athlete
-        never connected raises ``NotFoundError`` (code ``integration_not_found``), and nothing
-        reaches the provider."""
-        return self._client.request("POST", f"/v1/integrations/{_seg(provider)}/disconnect", json={"athlete_id": athlete_id})
 
 
 class _TestingResource:
