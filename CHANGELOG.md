@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.11.0
+
+Added:
+
+- `verify_webhook(payload, signature_header, secret, *, tolerance=300)` verifies `X-Saturday-Signature` on the raw request body in constant time within a 5-minute timestamp window and returns the parsed JSON event, raising `WebhookSignatureError` otherwise. `SIGNATURE_HEADER` is exported alongside it.
+
+Changed:
+
+- Test keys (`sk_test_` and `cp_test_`) now default to the sandbox host (`https://test-api.saturday.fit`) when `base_url` is omitted; every other key still defaults to production (`https://api.saturday.fit`), and an explicit `base_url` wins.
+- Timeouts and dropped connections now retry up to `max_retries` times with 1 s, 2 s and 4 s backoff on `GET`, `PUT`, `PATCH`, `DELETE` and read-only calculation, product, inference, prep, export and onboarding-link `POST`s. A connection that was never made (`ConnectError`, `ConnectTimeout`, `PoolTimeout`) retries on every route; a read timeout or dropped response on a record-creating `POST` raises immediately. `SaturdayError` raised from transport or JSON parse failures now chains the underlying exception as `__cause__`.
+
+Fixed:
+
+- Source and editable installs now work on Python 3.9: the build backend pin changed from `hatchling==1.33.0` (which requires Python 3.10) to `hatchling==1.27.0`.
+
 ## 0.10.0
 
 Breaking changes:

@@ -552,7 +552,7 @@ def test_computed_backoff_is_capped_at_max_retry_wait(make_client, monkeypatch):
     assert sleeps == [1, 2, 4, 8, 16, 30, 30]
 
 
-def test_read_timeout_raises_the_sdk_timeout_once(make_client):
+def test_read_timeout_on_a_read_is_retried_then_raised(make_client):
     sent = []
 
     def handler(request):
@@ -564,11 +564,11 @@ def test_read_timeout_raises_the_sdk_timeout_once(make_client):
         client.onboarding.questions()
     assert (raised.value.status, raised.value.code) == (0, "timeout")
     assert "30" in raised.value.message
-    assert len(sent) == 1
+    assert len(sent) == 4
 
 
 @pytest.mark.parametrize("error_type", [httpx.ConnectTimeout, httpx.WriteTimeout, httpx.PoolTimeout])
-def test_timeout_variants_raise_the_sdk_timeout_once(make_client, error_type):
+def test_timeout_variants_are_retried_then_raised(make_client, error_type):
     sent = []
 
     def handler(request):
@@ -579,10 +579,10 @@ def test_timeout_variants_raise_the_sdk_timeout_once(make_client, error_type):
     with pytest.raises(SaturdayError) as raised:
         client.onboarding.questions()
     assert (raised.value.status, raised.value.code) == (0, "timeout")
-    assert len(sent) == 1
+    assert len(sent) == 4
 
 
-def test_connection_failure_raises_connection_error_once(make_client):
+def test_connection_failure_is_retried_then_raised(make_client):
     sent = []
 
     def handler(request):
@@ -593,14 +593,14 @@ def test_connection_failure_raises_connection_error_once(make_client):
     with pytest.raises(SaturdayError) as raised:
         client.onboarding.questions()
     assert (raised.value.status, raised.value.code) == (0, "connection_error")
-    assert len(sent) == 1
+    assert len(sent) == 4
 
 
 @pytest.mark.parametrize("error_type, message", [
     (httpx.ReadError, "read error"),
     (httpx.RemoteProtocolError, "protocol error"),
 ])
-def test_other_transport_failures_raise_connection_error_once(make_client, error_type, message):
+def test_other_transport_failures_are_retried_then_raised(make_client, error_type, message):
     sent = []
 
     def handler(request):
@@ -612,7 +612,7 @@ def test_other_transport_failures_raise_connection_error_once(make_client, error
         client.onboarding.questions()
     assert (raised.value.status, raised.value.code) == (0, "connection_error")
     assert raised.value.message == message
-    assert len(sent) == 1
+    assert len(sent) == 4
 
 
 def test_timeout_message_names_the_configured_timeout(make_client):
@@ -1121,3 +1121,59 @@ def test_context_manager_closes_on_exit():
         assert entered.onboarding.questions() == {"ok": True}
     with pytest.raises(RuntimeError, match="client has been closed"):
         client.onboarding.questions()
+
+
+def test_transport_retry_then_success(make_client):
+    sent = []
+
+    def handler(request):
+        sent.append(request)
+        if len(sent) < 3:
+            raise httpx.ReadError("reset", request=request)
+        return httpx.Response(200, json={"status": "ok"})
+
+    client = make_client(handler)
+    assert client.meta.health() == {"status": "ok"}
+    assert len(sent) == 3
+
+
+def test_read_timeout_on_a_create_is_not_retried(make_client):
+    sent = []
+
+    def handler(request):
+        sent.append(request)
+        raise httpx.ReadTimeout("read timed out", request=request)
+
+    client = make_client(handler)
+    with pytest.raises(SaturdayError) as raised:
+        client.athletes.create(external_id="user-1")
+    assert raised.value.code == "timeout"
+    assert isinstance(raised.value.__cause__, httpx.ReadTimeout)
+    assert len(sent) == 1
+
+
+def test_connect_error_on_a_create_is_retried(make_client):
+    sent = []
+
+    def handler(request):
+        sent.append(request)
+        if len(sent) == 1:
+            raise httpx.ConnectError("connection refused", request=request)
+        return httpx.Response(201, json={"id": "ath_1"})
+
+    client = make_client(handler)
+    assert client.athletes.create(external_id="user-1")["id"] == "ath_1"
+    assert len(sent) == 2
+
+
+def test_transport_errors_are_not_retried_with_max_retries_zero(make_client):
+    sent = []
+
+    def handler(request):
+        sent.append(request)
+        raise httpx.ConnectError("connection refused", request=request)
+
+    client = make_client(handler, max_retries=0)
+    with pytest.raises(SaturdayError):
+        client.meta.health()
+    assert len(sent) == 1

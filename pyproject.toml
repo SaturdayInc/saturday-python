@@ -1,10 +1,10 @@
 [build-system]
-requires = ["hatchling==1.33.0"]
+requires = ["hatchling==1.27.0"]  # 1.29+ needs Python 3.10; this package supports 3.9
 build-backend = "hatchling.build"
 
 [project]
 name = "saturday"
-version = "0.10.0"
+version = "0.11.0"
 description = "Official Python SDK for the Saturday Nutrition Intelligence API"
 readme = "README.md"
 license = "MIT"
