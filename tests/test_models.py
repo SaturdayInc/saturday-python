@@ -112,6 +112,7 @@ INSTANCES = {
 NON_MODELS = {
     "Saturday", "SaturdayError", "AuthenticationError", "PermissionDeniedError", "RateLimitError",
     "ValidationError", "NotFoundError", "ConflictError", "DAILY_LIMIT_CODES", "MAX_RETRY_WAIT_SECONDS",
+    "SIGNATURE_HEADER", "WebhookSignatureError", "verify_webhook",
 }
 EXPORTED_MODELS = [name for name in saturday.__all__ if name not in NON_MODELS]
 LITERALS = [name for name in EXPORTED_MODELS if get_origin(getattr(T, name)) is Literal]

@@ -26,6 +26,11 @@ from saturday.errors import (
     NotFoundError,
     ConflictError,
 )
+from saturday.webhook_signature import (
+    SIGNATURE_HEADER,
+    WebhookSignatureError,
+    verify_webhook,
+)
 from saturday.types import (
     Activity,
     ActivityFeedback,
@@ -161,6 +166,9 @@ from saturday.types import (
 
 __version__ = SDK_VERSION
 __all__ = [
+    "SIGNATURE_HEADER",
+    "WebhookSignatureError",
+    "verify_webhook",
     "Saturday",
     "DAILY_LIMIT_CODES",
     "MAX_RETRY_WAIT_SECONDS",

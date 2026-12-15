@@ -75,17 +75,20 @@ from saturday.types import (
     WebhookTestResponse,
 )
 
-SDK_VERSION = "0.10.0"
+SDK_VERSION = "0.11.0"
 DEFAULT_BASE_URL = "https://api.saturday.fit"
+TEST_BASE_URL = "https://test-api.saturday.fit"
+_TEST_KEY_PREFIXES = ("sk_test_", "cp_test_")
 DEFAULT_TIMEOUT = 30.0
 DEFAULT_MAX_RETRIES = 3
 _RETRY_SAFE_ACTIVITY_POST = re.compile(r"^/v1/athletes/[^/]+/(activities/[^/]+/(calculate|prep)|export|onboarding-link)$")
 
 
 def _retry_safe_on_server_error(method: str, path: str) -> bool:
-    """A 5xx is retried only where a repeat cannot make a second record: every GET, PUT, PATCH
-    and DELETE, and the POSTs that compute or read (calculations, product fit and compare, label
-    reading, inference, an activity's calculate and prep, export, an onboarding link)."""
+    """A 5xx, timeout or dropped connection is retried only where a repeat cannot make a second
+    record: every GET, PUT, PATCH and DELETE, and the POSTs that compute or read (calculations,
+    product fit and compare, label reading, inference, an activity's calculate and prep, export, an
+    onboarding link)."""
     if method.upper() != "POST":
         return True
     bare = path.split("?")[0]
@@ -108,13 +111,17 @@ def _params(**values: Any) -> Optional[Dict[str, Any]]:
 
 class Saturday:
     """
-    Saturday API client.
+    Saturday API client. A test key (``sk_test_`` or ``cp_test_``) reaches the sandbox
+    (https://test-api.saturday.fit) without setting ``base_url``.
 
     Args:
         api_key: A partner key (``sk_live_...`` or ``sk_test_...``) or a coach key (``cp_live_...`` or ``cp_test_...``).
-        base_url: Defaults to https://api.saturday.fit.
+        base_url: Defaults to https://test-api.saturday.fit for a test key (``sk_test_``, ``cp_test_``)
+            and https://api.saturday.fit otherwise. Each environment refuses the other's keys.
         timeout: Per-request timeout in seconds. Defaults to 30.
-        max_retries: Retries for throttled or briefly paced 429s and for 5xx responses (not on a POST that creates or changes a record). Defaults to 3; 0 disables retries.
+        max_retries: Retries for throttled or briefly paced 429s, 5xx responses, timeouts and
+            dropped connections (not on a POST that creates or changes a record, except when no
+            connection was made). Defaults to 3; 0 disables retries.
         bearer_token: An athlete's OAuth2 access token, sent in place of the API key.
 
     Example::
@@ -131,7 +138,7 @@ class Saturday:
         self,
         api_key: str,
         *,
-        base_url: str = DEFAULT_BASE_URL,
+        base_url: Optional[str] = None,
         timeout: Optional[float] = None,
         max_retries: int = DEFAULT_MAX_RETRIES,
         bearer_token: Optional[str] = None,
@@ -149,6 +156,8 @@ class Saturday:
         if isinstance(max_retries, bool) or not isinstance(max_retries, int) or max_retries < 0:
             raise ValueError("max_retries must be an integer of 0 or more")
         self._api_key = api_key
+        if base_url is None:
+            base_url = TEST_BASE_URL if api_key.startswith(_TEST_KEY_PREFIXES) else DEFAULT_BASE_URL
         self._base_url = base_url.rstrip("/")
         self._timeout = DEFAULT_TIMEOUT if timeout is None else timeout
         self._max_retries = max_retries
@@ -199,10 +208,11 @@ class Saturday:
         raw: bool = False,
     ) -> Any:
         """Send an authenticated request, retrying up to ``max_retries`` times where a retry can
-        succeed: a 429 throttle or short pacing wait (``RateLimitError.retryable``), and a 5xx after
-        its ``Retry-After`` or 1, 2 and 4 seconds, except on a POST that creates or changes a record,
-        since the server may have done the write. Daily ceilings, blocks, waits over 30 seconds and
-        every other 4xx raise at once.
+        succeed: a 429 throttle or short pacing wait (``RateLimitError.retryable``), and a 5xx, a
+        timeout or a dropped connection after its ``Retry-After`` or 1, 2 and 4 seconds, except on a
+        POST that creates or changes a record, since the server may have done the write. A
+        connection that was never made is retried on every route. Daily ceilings, blocks, waits over
+        30 seconds and every other 4xx raise at once.
         """
         method = method.upper()
         parsed_path = urlparse(path)
@@ -213,10 +223,19 @@ class Saturday:
         for attempt in range(self._max_retries + 1):
             try:
                 response = self._client.request(method, path, json=json, params=params)
-            except httpx.TimeoutException:
-                raise SaturdayError(message=f"Request timed out after {self._timeout}s", code="timeout")
             except httpx.HTTPError as e:
-                raise SaturdayError(message=str(e), code="connection_error")
+                if isinstance(e, httpx.TimeoutException):
+                    error = SaturdayError(message=f"Request timed out after {self._timeout}s", code="timeout")
+                else:
+                    error = SaturdayError(message=str(e), code="connection_error")
+                # A request that never reached the server (no connection, no pool slot) is safe to
+                # send again whatever it does; one that may have reached it only where a 5xx is.
+                never_sent = isinstance(e, (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout))
+                if attempt < self._max_retries and (never_sent or _retry_safe_on_server_error(method, path)):
+                    last_error = error
+                    time.sleep(min(2 ** attempt, MAX_RETRY_WAIT_SECONDS))
+                    continue
+                raise error from e
 
             if response.is_success:
                 if response.status_code == 204:
@@ -225,10 +244,10 @@ class Saturday:
                     return response.content
                 try:
                     return response.json()
-                except ValueError:
+                except ValueError as e:
                     raise SaturdayError(
                         message=f"Response was not valid JSON (HTTP {response.status_code})",
-                        status=response.status_code, code="invalid_response")
+                        status=response.status_code, code="invalid_response") from e
 
             try:
                 error_body = response.json()

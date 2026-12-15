@@ -97,8 +97,8 @@ def test_every_readme_block_has_an_executing_test():
     """Each python block in the README is run by a test in this file: the
     markers below are the substrings those tests select their block by, plus
     the quickstart (first block) and fueling profile tests above."""
-    markers = ["Still needed:", "brick.get", "except ConflictError", "signing_secret",
-               "hourly_cap", "except RateLimitError", "delegated =", "get_fueling_profile"]
+    markers = ["Still needed:", "brick.get", "except ConflictError", "webhooks.create",
+               "verify_webhook", "hourly_cap", "except RateLimitError", "delegated =", "get_fueling_profile"]
     covered = {0}
     for marker in markers:
         covered |= {i for i, code in enumerate(BLOCKS) if marker in code}
@@ -180,10 +180,30 @@ def test_readme_webhooks(monkeypatch, capsys):
         assert request.url.path == "/v1/webhooks"
         return _json(request, LIVE["webhook_created"], 201)
 
-    namespace, _ = _run(monkeypatch, _block("signing_secret"), route, "README.md webhooks")
+    namespace, _ = _run(monkeypatch, _block("webhooks.create"), route, "README.md webhooks")
     assert namespace["signing_secret"] == LIVE["webhook_created"]["webhook"]["secret"]
     delivery = LIVE["webhook_test"]["delivery"]
     assert capsys.readouterr().out.splitlines() == [f"{delivery['status']} {delivery['status_code']}"]
+
+
+def test_readme_webhook_verification(monkeypatch, capsys):
+    import hashlib
+    import hmac
+    import time
+
+    def route(request):
+        pytest.fail("webhook verification makes no HTTP request")
+
+    namespace, _ = _run(monkeypatch, _block("verify_webhook"), route, "README.md webhook verification")
+    handle = namespace["handle"]
+    handle(b"{}", {}, "whsec_example")
+    assert capsys.readouterr().out == ""
+
+    raw = json.dumps({"id": "evt_1", "type": "webhook.test"}).encode()
+    ts = int(time.time())
+    sig = hmac.new(b"whsec_example", f"{ts}.".encode() + raw, hashlib.sha256).hexdigest()
+    handle(raw, {"X-Saturday-Signature": f"t={ts},v1={sig}"}, "whsec_example")
+    assert capsys.readouterr().out.splitlines() == ["webhook.test"]
 
 
 def test_readme_coach_alert_rules(monkeypatch):
@@ -232,7 +252,7 @@ def test_readme_configuration(monkeypatch):
     try:
         assert seen == []
         client = namespace["client"]
-        assert client._base_url == "https://api.saturday.fit"
+        assert client._base_url == "https://test-api.saturday.fit"
         assert client._timeout == 30.0
         assert client._max_retries == 3
         delegated = namespace["delegated"]
