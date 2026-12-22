@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "backend_sha": "5ff56d7cfc79610f728473c77a1aa8bda8c33818",
+    "backend_sha": "1dd5bed99bd5883114dc35bd798045805c04a834",
     "source": "pkg/api Go JSON types, stored-prescription/list/settings HTTP handlers, the coach billing structs in pkg/purchase, pkg/connect and pkg/coachbilling, and the profile-sharing types in pkg/api, pkg/partner and pkg/webhook; synthetic values, no API calls"
   },
   "activity": {
@@ -564,7 +564,8 @@
     "coach_paid_count": 0,
     "pending_coach_paid_count": 0,
     "next_athlete_price_cents": 0,
-    "volume_tier": 0,
+    "volume_athlete_count": 12,
+    "volume_tier": 1,
     "volume_discount_pct": 0,
     "total_monthly_cents": 0,
     "is_fair_use": true
@@ -576,6 +577,7 @@
     "coach_paid_count": 3,
     "pending_coach_paid_count": 0,
     "next_athlete_price_cents": 1299,
+    "volume_athlete_count": 5,
     "volume_tier": 1,
     "volume_discount_pct": 0,
     "total_monthly_cents": 3897,

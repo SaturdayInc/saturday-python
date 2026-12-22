@@ -527,6 +527,9 @@ class CoachSeatState(TypedDict):
     # own Monthly plan runs out; not in coach_paid_count until then.
     pending_coach_paid_count: int
     next_athlete_price_cents: int
+    # Athletes counted toward the volume discount: included seats in use plus
+    # coach_paid_count. Athletes in pending_coach_paid_count are left out.
+    volume_athlete_count: int
     volume_tier: int
     volume_discount_pct: int
     total_monthly_cents: int
