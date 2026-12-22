@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+Added:
+
+- `CoachSeatState` gains `volume_athlete_count`: the athletes counted toward the volume discount, which are the included seats in use plus `coach_paid_count`.
+
 ## 0.11.0
 
 Added:
