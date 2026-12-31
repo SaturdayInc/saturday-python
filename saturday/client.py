@@ -75,7 +75,7 @@ from saturday.types import (
     WebhookTestResponse,
 )
 
-SDK_VERSION = "0.11.0"
+SDK_VERSION = "0.12.0"
 DEFAULT_BASE_URL = "https://api.saturday.fit"
 TEST_BASE_URL = "https://test-api.saturday.fit"
 _TEST_KEY_PREFIXES = ("sk_test_", "cp_test_")
