@@ -289,8 +289,8 @@ class AthleteSettings(TypedDict, total=False):
     fitness_level: int
     carb_experience: str
     usual_carb_consumption: str
-    # A write takes 50 to 150 g/hr in steps of 10, or 0 to clear it; any other value is refused
-    # with 400 out_of_range.
+    # Send 50 to 150 g/hr in steps of 10, or 0 to clear the stored override.
+    # Other integers return 400 out_of_range.
     carb_upper_limit_override: int
     muscle_cramps: bool
     gut_distress: bool

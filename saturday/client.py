@@ -288,8 +288,9 @@ class _NutritionResource:
         to use a stored athlete, and every session input (``intensity_level``,
         ``thermal_stress_level``, ``meal_before_min``: over 180 plans a fasted start, ``is_race``)
         for exact numbers. ``sweat_level``, ``satiety_level`` and ``fitness_level`` take 1, 3, 5,
-        7 or 9, ``saltiness`` 1, 5 or 9, and
-        ``carb_upper_limit_override`` 50 to 150 g/hr in steps of 10.
+        7 or 9. ``saltiness`` takes 1, 5 or 9.
+        ``carb_upper_limit_override`` takes 50 to 150 g/hr in steps of 10. Sending 0 returns
+        ``400 out_of_range``.
 
         A brick or triathlon is one call: ``activity_type="brick"`` (or ``"triathlon"``) with
         ``legs``, 2 to 10 dicts of ``activity_type``, ``duration_min``, ``intensity_level`` and
@@ -340,7 +341,8 @@ class _NutritionResource:
         return self._client.request("POST", "/v1/nutrition/products/compare", json=request)
 
     def extract(self, **request: Any) -> Dict[str, Any]:
-        """Read a nutrition label from photos: ``image_base64`` or ``images_base64``."""
+        """Read a nutrition label from one photo in ``image_base64`` or up to 10 in ``images_base64``.
+        Send raw base64. A nonempty list takes precedence. A key with paid Saturday access can call this."""
         return self._client.request("POST", "/v1/nutrition/extract", json=request)
 
 
@@ -384,8 +386,8 @@ class _AthletesResource:
         return self._client.request("PATCH", f"/v1/athletes/{_seg(athlete_id)}", json=updates)
 
     def delete(self, athlete_id: str) -> None:
-        """Delete the athlete and everything stored under them in your account. For a
-        right-to-erasure request use ``erase``."""
+        """Delete the athlete and their stored data, freeing a roster place. A started trial still counts.
+        For a right-to-erasure request use ``erase``."""
         self._client.request("DELETE", f"/v1/athletes/{_seg(athlete_id)}")
 
     def get_settings(self, athlete_id: str) -> AthleteSettings:

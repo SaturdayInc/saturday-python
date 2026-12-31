@@ -15,7 +15,7 @@ Python 3.9 or later. One dependency: `httpx`.
 
 ## Get a key
 
-A key comes with any paid Saturday plan, member or coach: sign in at [saturday.fit/api](https://saturday.fit/api) to make yours. It is shown once and emailed to you. A new key covers 10 athletes; to cover more, write to [api@saturday.fit](mailto:api@saturday.fit) about what you're building. Platform partners get keys with their agreement.
+A key comes with any paid Saturday plan, member or coach: sign in at [saturday.fit/api](https://saturday.fit/api) to make yours. It is shown once and emailed to you. A new key gives you 10 roster places. Deleting an athlete frees their place immediately. Any trial they started still counts toward your trial allowance. For more places, write to [api@saturday.fit](mailto:api@saturday.fit) about what you're building. Platform partners get keys with their agreement.
 
 ## Quick start
 
@@ -266,6 +266,8 @@ def handle(raw_body: bytes, headers: dict, signing_secret: str) -> None:
 See [Webhooks](https://docs.saturday.fit/guides/webhooks) for the events.
 
 ## Coach alert rules
+
+If the coach's tier drops below Pro Coach, a coach request with a valid OAuth access token raises `NotFoundError` (HTTP 404, type `not_found_error`, code `resource_not_found`).
 
 `coach.set_notification_rules()` replaces the whole rule set at a scope, `channel_config` included. Read the rules first and send them back with your change: a set without `channel_config` clears it at that scope, and at the overall scope that turns the coach's email and push alerts off.
 
