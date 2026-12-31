@@ -219,7 +219,7 @@ Every timestamp a partner key receives is an integer of Unix seconds: on athlete
 
 To bring in an athlete's workouts from another platform, send them with `activities.import_activities`: Saturday no longer takes a platform's access token from you.
 
-Nutrition and knowledge sit behind [feature gates](https://docs.saturday.fit/guides/feature-gates) that Saturday opens per partner. Until a gate is open for your key, its routes answer `403` with code `feature_alpha` (`PermissionDeniedError`); ask api@saturday.fit to open one.
+A key you make at saturday.fit/api has every calculation, prep and inference route open. Knowledge sits behind a [feature gate](https://docs.saturday.fit/guides/feature-gates): until it is open for your key, its routes answer `403` with code `feature_alpha` (`PermissionDeniedError`); ask api@saturday.fit to open it.
 
 ## Your own athlete ids
 
