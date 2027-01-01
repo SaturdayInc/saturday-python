@@ -97,6 +97,8 @@ def _retry_safe_on_server_error(method: str, path: str) -> bool:
 
 def _seg(value: str) -> str:
     """Encode one path segment."""
+    if value is None:
+        raise ValueError("Invalid path segment: None")
     text = str(value)
     if text in ("", ".", ".."):
         raise ValueError(f"Invalid path segment: {text!r}")

@@ -208,3 +208,10 @@ def test_request_id_falls_back_to_the_header(response, expected):
     with pytest.raises(SaturdayError) as raised:
         client.meta.health()
     assert raised.value.request_id == expected
+
+
+def test_none_path_segment_is_rejected_before_any_request():
+    """Bug: an id of None was sent as the text "None" (/v1/athletes/None)."""
+    client = _client(lambda _: pytest.fail("no request should be sent"), max_retries=0)
+    with pytest.raises(ValueError, match="Invalid path segment"):
+        client.athletes.get(None)
