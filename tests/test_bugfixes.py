@@ -190,3 +190,21 @@ def test_string_error_keeps_its_message(status, message, klass):
     with pytest.raises(klass) as raised:
         client.nutrition.extract(images_base64=[])
     assert (raised.value.status, raised.value.code, raised.value.message) == (status, "unknown", message)
+
+
+@pytest.mark.parametrize("response, expected", [
+    (httpx.Response(404, json={"error": {"type": "not_found_error", "code": "resource_not_found", "message": "No."}},
+                    headers={"X-Request-ID": "req_header"}), "req_header"),
+    (httpx.Response(502, text="Bad Gateway", headers={"X-Request-ID": "req_header"}), "req_header"),
+    (httpx.Response(200, text="<html>", headers={"X-Request-ID": "req_header"}), "req_header"),
+    (httpx.Response(400, json={"error": {"message": "No.", "request_id": "req_body"}},
+                    headers={"X-Request-ID": "req_header"}), "req_body"),
+    (httpx.Response(502, text="Bad Gateway"), None),
+], ids=["404", "gateway", "non-json-200", "body-wins", "no-header"])
+def test_request_id_falls_back_to_the_header(response, expected):
+    """Bug: an error body without request_id (every not_found_error 404, a
+    gateway page) left request_id None although the header carried it."""
+    client = _client(lambda _: response, max_retries=0)
+    with pytest.raises(SaturdayError) as raised:
+        client.meta.health()
+    assert raised.value.request_id == expected

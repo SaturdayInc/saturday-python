@@ -248,7 +248,8 @@ class Saturday:
                 except ValueError as e:
                     raise SaturdayError(
                         message=f"Response was not valid JSON (HTTP {response.status_code})",
-                        status=response.status_code, code="invalid_response") from e
+                        status=response.status_code, code="invalid_response",
+                        request_id=response.headers.get("X-Request-ID")) from e
 
             try:
                 error_body = response.json()
@@ -256,6 +257,10 @@ class Saturday:
                 fallback_message = (response.text or f"HTTP {response.status_code}")[:200]
                 error_body = {"error": {"type": "api_error", "code": "unknown", "message": fallback_message}}
             error = SaturdayError.from_response(response.status_code, error_body, response.headers.get("Retry-After"))
+            # The API sends X-Request-ID on every response; fall back to that header when an error body
+            # has no request_id (such as a 404 or a gateway 502 page).
+            if error.request_id is None:
+                error.request_id = response.headers.get("X-Request-ID")
             last_error = error
 
             if isinstance(error, RateLimitError):

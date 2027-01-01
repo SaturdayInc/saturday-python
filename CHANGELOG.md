@@ -10,6 +10,7 @@ Fixed:
 
 - A 403 response with type `authentication_error` (a revoked key or suspended account, code `api_key_revoked`) now raises `AuthenticationError` with `status` 403; it raised `PermissionDeniedError`. Authorization 403s still raise `PermissionDeniedError`.
 - An error answer with a string in `error`, as label reading can send, raises with that string as `message`; it said `HTTP <status>`.
+- Error responses whose body has no `request_id` (a `not_found_error` 404, a gateway 502 or 504 page) now fill `SaturdayError.request_id` from the `X-Request-ID` header.
 
 ## 0.12.0
 
