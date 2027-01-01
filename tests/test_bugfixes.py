@@ -149,3 +149,14 @@ def test_retry_after_http_date_without_timezone_is_read_as_utc():
     with pytest.raises(RateLimitError) as raised:
         client.onboarding.questions()
     assert raised.value.retry_after is not None and raised.value.retry_after > 0
+
+
+def test_revoked_key_is_an_authentication_error():
+    """Bug: errors were mapped by status alone, so a revoked key (403, type
+    authentication_error) raised PermissionDeniedError."""
+    client = _client(lambda _: httpx.Response(403, json={"error": {
+        "type": "authentication_error", "code": "api_key_revoked", "message": "This API key has been revoked."}}), max_retries=0)
+    with pytest.raises(AuthenticationError) as raised:
+        client.meta.health()
+    assert not isinstance(raised.value, PermissionDeniedError)
+    assert (raised.value.status, raised.value.code) == (403, "api_key_revoked")

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+Fixed:
+
+- A 403 response with type `authentication_error` (a revoked key or suspended account, code `api_key_revoked`) now raises `AuthenticationError` with `status` 403; it raised `PermissionDeniedError`. Authorization 403s still raise `PermissionDeniedError`.
+
 ## 0.12.0
 
 Added:

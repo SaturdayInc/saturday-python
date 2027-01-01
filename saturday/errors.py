@@ -103,7 +103,9 @@ class SaturdayError(Exception):
                     seconds = int(seconds)
         if status in (400, 422):
             return ValidationError(**kwargs, retry_after=seconds)
-        if status == 401:
+        # A revoked key or suspended account answers 403 with type authentication_error, because the
+        # credential itself was refused.
+        if status == 401 or (status == 403 and error_type == "authentication_error"):
             return AuthenticationError(**kwargs, retry_after=seconds)
         if status == 403:
             return PermissionDeniedError(**kwargs, retry_after=seconds)
@@ -117,7 +119,9 @@ class SaturdayError(Exception):
 
 
 class AuthenticationError(SaturdayError):
-    """401: the key or token is missing, invalid, revoked, or for the other environment."""
+    """The key or token was refused: 401 when it is missing, invalid or for the other environment
+    (``invalid_api_key``), and 403 with type ``authentication_error`` when it has been revoked or the
+    account is suspended (``api_key_revoked``). Read ``status`` and ``code`` to tell them apart."""
 
 
 class PermissionDeniedError(SaturdayError):
