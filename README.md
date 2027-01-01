@@ -208,7 +208,7 @@ with Saturday(api_key="sk_test_...") as client:
 | `client.organizations` | `create`, `list`, `get`, `update`, `add_member`, `list_members`, `remove_member`, `set_offer`, `get_offer`, `delete_offer`, `create_subscription`, `list_subscriptions`, `update_subscription`, `add_licenses`, `list_licenses`, `remove_license` |
 | `client.testing` | `simulate_subscription` (test keys only) |
 | `client.meta` | `discovery`, `errors`, `health` |
-| `client.knowledge` | `search`, `list_topics`, `get_article` (early access) |
+| `client.knowledge` | `search`, `list_topics`, `get_article` (behind a feature gate) |
 | `client.coach` | Roster reads, alert and report configuration, coach webhooks and billing reads, with a coach key |
 
 Every method returns the API's JSON as plain dictionaries, typed with the TypedDicts in `saturday.types`. Lists keep their array under its name (`athletes`, `activities`) with `pagination["next_cursor"]` to pass back as `cursor`. Batch responses keep request order with failed items left out; match a failure to your input by `errors[i]["index"]`.
@@ -219,7 +219,7 @@ Every timestamp a partner key receives is an integer of Unix seconds: on athlete
 
 To bring in an athlete's workouts from another platform, send them with `activities.import_activities`: Saturday no longer takes a platform's access token from you.
 
-A key you make at saturday.fit/api has every calculation, prep and inference route open. Knowledge sits behind a [feature gate](https://docs.saturday.fit/guides/feature-gates): until it is open for your key, its routes answer `403` with code `feature_alpha` (`PermissionDeniedError`); ask api@saturday.fit to open it.
+A key you make at saturday.fit/api has every calculation, prep and inference route open. Knowledge sits behind a [feature gate](https://docs.saturday.fit/guides/feature-gates): until it is open for your key, its routes answer `404` (`NotFoundError`) while the feature is in stealth, or `403` with code `feature_alpha` (`PermissionDeniedError`) while it is in alpha. Write to api@saturday.fit to ask about access.
 
 ## Your own athlete ids
 

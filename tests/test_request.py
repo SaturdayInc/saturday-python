@@ -138,6 +138,17 @@ def test_403_is_permission_denied(make_client):
     assert raised.value.code == "feature_alpha"
 
 
+@pytest.mark.parametrize("call", [
+    lambda c: c.knowledge.search("sodium"), lambda c: c.knowledge.list_topics(), lambda c: c.knowledge.get_article("art_1"),
+], ids=["search", "topics", "article"])
+def test_a_knowledge_call_raises_not_found_while_the_feature_is_in_stealth(make_client, call):
+    client = make_client(lambda _: httpx.Response(404, json={
+        "error": {"type": "not_found_error", "code": "resource_not_found", "message": "The requested resource was not found."},
+    }))
+    with pytest.raises(NotFoundError):
+        call(client)
+
+
 def test_empty_response(make_client):
     client = make_client(lambda _: httpx.Response(204))
     assert client.athletes.delete("athlete_123") is None

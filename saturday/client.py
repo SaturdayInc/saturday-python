@@ -764,7 +764,10 @@ class _MetaResource:
 
 
 class _KnowledgeResource:
-    """Early access: a key without access gets ``PermissionDeniedError`` (``feature_alpha``)."""
+    """Behind a feature gate. Until knowledge is open for your key, each call raises
+    ``NotFoundError`` (404) while the feature is in stealth, and ``PermissionDeniedError`` (403
+    ``feature_alpha``) while it is in alpha. ``meta.discovery()`` lists the features that are out of
+    stealth."""
 
     def __init__(self, client: Saturday):
         self._client = client
