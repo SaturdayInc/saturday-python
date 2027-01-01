@@ -11,7 +11,7 @@ from __future__ import annotations
 import math
 import re
 import time
-from typing import Any, Dict, List, Optional, Sequence, Union
+from typing import Any, Dict, List, Literal, Optional, Sequence, Union
 from urllib.parse import quote, urlparse
 
 import httpx
@@ -75,7 +75,7 @@ from saturday.types import (
     WebhookTestResponse,
 )
 
-SDK_VERSION = "0.12.0"
+SDK_VERSION = "0.13.0"
 DEFAULT_BASE_URL = "https://api.saturday.fit"
 TEST_BASE_URL = "https://test-api.saturday.fit"
 _TEST_KEY_PREFIXES = ("sk_test_", "cp_test_")
@@ -97,6 +97,8 @@ def _retry_safe_on_server_error(method: str, path: str) -> bool:
 
 def _seg(value: str) -> str:
     """Encode one path segment."""
+    if value is None:
+        raise ValueError("Invalid path segment: None")
     text = str(value)
     if text in ("", ".", ".."):
         raise ValueError(f"Invalid path segment: {text!r}")
@@ -115,7 +117,8 @@ class Saturday:
     (https://test-api.saturday.fit) without setting ``base_url``.
 
     Args:
-        api_key: A partner key (``sk_live_...`` or ``sk_test_...``) or a coach key (``cp_live_...`` or ``cp_test_...``).
+        api_key: A partner key (``sk_live_...`` or ``sk_test_...``) or a coach key (``cp_live_...`` or ``cp_test_...``;
+            coach keys are closed for now).
         base_url: Defaults to https://test-api.saturday.fit for a test key (``sk_test_``, ``cp_test_``)
             and https://api.saturday.fit otherwise. Each environment refuses the other's keys.
         timeout: Per-request timeout in seconds. Defaults to 30.
@@ -247,7 +250,8 @@ class Saturday:
                 except ValueError as e:
                     raise SaturdayError(
                         message=f"Response was not valid JSON (HTTP {response.status_code})",
-                        status=response.status_code, code="invalid_response") from e
+                        status=response.status_code, code="invalid_response",
+                        request_id=response.headers.get("X-Request-ID")) from e
 
             try:
                 error_body = response.json()
@@ -255,6 +259,10 @@ class Saturday:
                 fallback_message = (response.text or f"HTTP {response.status_code}")[:200]
                 error_body = {"error": {"type": "api_error", "code": "unknown", "message": fallback_message}}
             error = SaturdayError.from_response(response.status_code, error_body, response.headers.get("Retry-After"))
+            # The API sends X-Request-ID on every response; fall back to that header when an error body
+            # has no request_id (such as a 404 or a gateway 502 page).
+            if error.request_id is None:
+                error.request_id = response.headers.get("X-Request-ID")
             last_error = error
 
             if isinstance(error, RateLimitError):
@@ -341,8 +349,10 @@ class _NutritionResource:
         return self._client.request("POST", "/v1/nutrition/products/compare", json=request)
 
     def extract(self, **request: Any) -> Dict[str, Any]:
-        """Read a nutrition label from one photo in ``image_base64`` or up to 10 in ``images_base64``.
-        Send raw base64. A nonempty list takes precedence. A key with paid Saturday access can call this."""
+        """Read a nutrition label from photos of one product: one in ``image_base64``, or up to 10 in
+        ``images_base64``, as raw base64 in a body of at most 1 MiB. When the answer has ``rejected``
+        or ``unsupported`` true, show ``rejection_reason`` or ``unsupported_message``. Optional:
+        ``barcode``, and ``label_region`` (a two-letter country code)."""
         return self._client.request("POST", "/v1/nutrition/extract", json=request)
 
 
@@ -427,8 +437,7 @@ class _AthletesResource:
         The athlete and everything stored under them are deleted (activities, prescriptions,
         feedback, consent records, usage logs) with the athlete's link to a Saturday account. A linked
         athlete's own Saturday account is not changed. A ``SaturdayError`` with status 503 and code
-        ``provider_erasure_incomplete`` means a connection could not be revoked yet and nothing was
-        deleted: call ``erase`` again.
+        ``provider_erasure_incomplete`` means nothing was deleted yet: call ``erase`` again.
         """
         self._client.request("POST", f"/v1/athletes/{_seg(athlete_id)}/delete")
 
@@ -597,11 +606,16 @@ class _PartnerResource:
     def list_api_keys(self) -> ApiKeyListResponse:
         return self._client.request("GET", "/v1/partner/api-keys")
 
-    def create_api_key(self, name: str, *, scopes: Optional[List[str]] = None) -> CreatedApiKey:
-        """Create a key. The response's ``key`` is shown once."""
+    def create_api_key(
+        self, name: str, *, scopes: Optional[List[str]] = None, environment: Optional[Literal["live", "test"]] = None
+    ) -> CreatedApiKey:
+        """Create a key. The response's ``key`` is shown once. ``environment`` defaults to that of the
+        host you call; the other one is refused with a ``ValidationError`` of code ``invalid_value``."""
         body: Dict[str, Any] = {"name": name}
         if scopes is not None:
             body["scopes"] = scopes
+        if environment is not None:
+            body["environment"] = environment
         return self._client.request("POST", "/v1/partner/api-keys", json=body)
 
     def revoke_api_key(self, key_id: str) -> None:
@@ -759,7 +773,10 @@ class _MetaResource:
 
 
 class _KnowledgeResource:
-    """Early access: a key without access gets ``PermissionDeniedError`` (``feature_alpha``)."""
+    """Behind a feature gate. Until knowledge is open for your key, each call raises
+    ``NotFoundError`` (404) while the feature is in stealth, and ``PermissionDeniedError`` (403
+    ``feature_alpha``) while it is in alpha. ``meta.discovery()`` lists the features that are out of
+    stealth."""
 
     def __init__(self, client: Saturday):
         self._client = client
@@ -784,8 +801,12 @@ class _CoachResource:
 
     READS scope to the coach's own roster (every ``athlete_uid`` is roster-confined;
     a non-roster athlete raises :class:`NotFoundError`). WRITES only ever touch the
-    coach's OWN config — athlete fueling data is read-only via this API. Requires
-    the Pro-Coach+ tier; a lapsed coach's reads/writes return 404.
+    coach's OWN config — athlete fueling data is read-only via this API.
+
+    Coach API keys are closed for now: a ``cp_`` key is refused with ``PermissionDeniedError``
+    (``coach_keys_closed``). Write to api@saturday.fit to ask about access. The API needs Pro Coach
+    or higher: below it, a key is refused with ``coach_tier_required`` and an OAuth token gets
+    ``NotFoundError``.
 
     Authenticate with a coach API key (``cp_live_``/``cp_test_``, passed as
     ``api_key``) or an OAuth2 coach-scoped bearer token::

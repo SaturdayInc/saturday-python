@@ -57,6 +57,9 @@ class SaturdayError(Exception):
         if isinstance(error_body, dict):
             raw_detail = error_body.get("error", error_body)
             detail = raw_detail if isinstance(raw_detail, dict) else {}
+            # Label reading can answer with a string in error.
+            if isinstance(raw_detail, str) and raw_detail.strip():
+                detail = {"message": raw_detail[:200]}
         else:
             detail = {}
         message = detail.get("message")
@@ -103,7 +106,9 @@ class SaturdayError(Exception):
                     seconds = int(seconds)
         if status in (400, 422):
             return ValidationError(**kwargs, retry_after=seconds)
-        if status == 401:
+        # A revoked key or suspended account answers 403 with type authentication_error, because the
+        # credential itself was refused.
+        if status == 401 or (status == 403 and error_type == "authentication_error"):
             return AuthenticationError(**kwargs, retry_after=seconds)
         if status == 403:
             return PermissionDeniedError(**kwargs, retry_after=seconds)
@@ -117,12 +122,15 @@ class SaturdayError(Exception):
 
 
 class AuthenticationError(SaturdayError):
-    """401: the key or token is missing, invalid, revoked, or for the other environment."""
+    """The key or token was refused: 401 when it is missing, invalid or for the other environment
+    (``invalid_api_key``), and 403 with type ``authentication_error`` when it has been revoked or the
+    account is suspended (``api_key_revoked``). Read ``status`` and ``code`` to tell them apart."""
 
 
 class PermissionDeniedError(SaturdayError):
     """403: the key cannot use this feature or resource. Read ``code``: ``feature_alpha`` (a feature
-    not yet open to your key), ``plan_inactive`` (the paid Saturday plan this key comes with has
+    not yet open to your key), ``insufficient_scope`` (the key's scopes don't permit the request),
+    ``coach_keys_closed`` (coach API keys are closed for now), ``plan_inactive`` (the paid Saturday plan this key comes with has
     ended; the key works again, with its athletes, once the plan is active),
     ``resource_limit_exceeded`` (the key's athletes are at their limit; write to api@saturday.fit
     to raise it)."""

@@ -29,6 +29,8 @@ def _run(monkeypatch, code, route, filename, namespace=None):
         return route(request)
 
     monkeypatch.setattr(httpx.Client, "send", send)
+    monkeypatch.setenv("SATURDAY_API_KEY", "sk_test_examples")
+    monkeypatch.setenv("SATURDAY_COACH_KEY", "cp_test_examples")
     namespace = {} if namespace is None else namespace
     exec(compile(code, filename, "exec"), namespace)
     return namespace, seen
@@ -80,6 +82,7 @@ def test_readme_python_examples_compile():
 ])
 def test_readme_fueling_profile(monkeypatch, capsys, name, expected):
     fixtures = json.loads(Path(__file__).with_name("fixtures").joinpath("contracts.json").read_text())
+    monkeypatch.setenv("SATURDAY_API_KEY", "sk_test_examples")
 
     def send(client, request, **kwargs):
         assert request.method == "GET"
@@ -91,6 +94,27 @@ def test_readme_fueling_profile(monkeypatch, capsys, name, expected):
     code = next(code for code in re.findall(r"```python\n(.*?)```", readme, re.S) if "get_fueling_profile" in code)
     exec(compile(code, "README.md fueling profile", "exec"), {})
     assert capsys.readouterr().out.splitlines() == [expected]
+
+
+def test_readme_python_examples_type_check(tmp_path):
+    """Every example passes mypy against the types this package ships."""
+    from mypy import api
+
+    files = []
+    for i, code in enumerate(BLOCKS):
+        files.append(tmp_path / f"readme_example_{i}.py")
+        files[-1].write_text(code)
+    report, errors, status = api.run(["--strict", "--follow-imports=silent", "--cache-dir", str(tmp_path / "cache"), *map(str, files)])
+    assert status == 0, report + errors
+
+
+def test_readme_quickstart_refuses_a_second_run(monkeypatch):
+    def route(request):
+        return _json(request, {"error": {"type": "invalid_request", "code": "athlete_exists",
+                                          "athlete_id": "ath_1", "message": "Exists."}}, 409)
+
+    with pytest.raises(saturday.ConflictError):
+        _run(monkeypatch, BLOCKS[0], route, "README.md quickstart, second run")
 
 
 def test_every_readme_block_has_an_executing_test():
@@ -195,15 +219,14 @@ def test_readme_webhook_verification(monkeypatch, capsys):
         pytest.fail("webhook verification makes no HTTP request")
 
     namespace, _ = _run(monkeypatch, _block("verify_webhook"), route, "README.md webhook verification")
-    handle = namespace["handle"]
-    handle(b"{}", {}, "whsec_example")
-    assert capsys.readouterr().out == ""
+    handle = namespace["on_delivery"]
+    assert capsys.readouterr().out.splitlines() == ["400"]
 
     raw = json.dumps({"id": "evt_1", "type": "webhook.test"}).encode()
     ts = int(time.time())
     sig = hmac.new(b"whsec_example", f"{ts}.".encode() + raw, hashlib.sha256).hexdigest()
-    handle(raw, {"X-Saturday-Signature": f"t={ts},v1={sig}"}, "whsec_example")
-    assert capsys.readouterr().out.splitlines() == ["webhook.test"]
+    assert handle(raw, f"t={ts},v1={sig}", "whsec_example") == 200
+    assert capsys.readouterr().out.splitlines() == ["webhook.test evt_1"]
 
 
 def test_readme_coach_alert_rules(monkeypatch):
