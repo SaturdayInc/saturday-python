@@ -267,6 +267,8 @@ See [Webhooks](https://docs.saturday.fit/guides/webhooks) for the events.
 
 ## Coach alert rules
 
+Coach API keys are closed for now: a `cp_` key is refused with a `PermissionDeniedError` (403, code `coach_keys_closed`). Write to [api@saturday.fit](mailto:api@saturday.fit) to ask about access.
+
 If the coach's tier drops below Pro Coach, a coach request with a valid OAuth access token raises `NotFoundError` (HTTP 404, type `not_found_error`, code `resource_not_found`).
 
 `coach.set_notification_rules()` replaces the whole rule set at a scope, `channel_config` included. Read the rules first and send them back with your change: a set without `channel_config` clears it at that scope, and at the overall scope that turns the coach's email and push alerts off.
@@ -332,7 +334,7 @@ client = Saturday(
 delegated = Saturday(api_key="sk_live_...", bearer_token="eyJ...")
 ```
 
-Partner keys start `sk_live_` or `sk_test_`; coach keys start `cp_live_` or `cp_test_`. Each environment refuses the other's keys, so without `base_url` the client picks it from the key: `https://test-api.saturday.fit` for a test key and `https://api.saturday.fit` for a live key. A test key reaches the test environment, where `client.testing.simulate_subscription(athlete_id)` gives an athlete the full tier: by default up to 10 athletes a key a UTC day, each with up to 100 exact answers over 3 distinct profiles, then ranges with `simulated_limit_reached`. The client holds a connection pool: use it as a context manager or call `close()`.
+Partner keys start `sk_live_` or `sk_test_`; coach keys start `cp_live_` or `cp_test_`, and are closed for now. Each environment refuses the other's keys, so without `base_url` the client picks it from the key: `https://test-api.saturday.fit` for a test key and `https://api.saturday.fit` for a live key. A test key reaches the test environment, where `client.testing.simulate_subscription(athlete_id)` gives an athlete the full tier: by default up to 10 athletes a key a UTC day, each with up to 100 exact answers over 3 distinct profiles, then ranges with `simulated_limit_reached`. The client holds a connection pool: use it as a context manager or call `close()`.
 
 ## Athlete profile sharing
 

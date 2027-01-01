@@ -115,7 +115,8 @@ class Saturday:
     (https://test-api.saturday.fit) without setting ``base_url``.
 
     Args:
-        api_key: A partner key (``sk_live_...`` or ``sk_test_...``) or a coach key (``cp_live_...`` or ``cp_test_...``).
+        api_key: A partner key (``sk_live_...`` or ``sk_test_...``) or a coach key (``cp_live_...`` or ``cp_test_...``;
+            coach keys are closed for now).
         base_url: Defaults to https://test-api.saturday.fit for a test key (``sk_test_``, ``cp_test_``)
             and https://api.saturday.fit otherwise. Each environment refuses the other's keys.
         timeout: Per-request timeout in seconds. Defaults to 30.
@@ -791,8 +792,12 @@ class _CoachResource:
 
     READS scope to the coach's own roster (every ``athlete_uid`` is roster-confined;
     a non-roster athlete raises :class:`NotFoundError`). WRITES only ever touch the
-    coach's OWN config — athlete fueling data is read-only via this API. Requires
-    the Pro-Coach+ tier; a lapsed coach's reads/writes return 404.
+    coach's OWN config — athlete fueling data is read-only via this API.
+
+    Coach API keys are closed for now: a ``cp_`` key is refused with ``PermissionDeniedError``
+    (``coach_keys_closed``). Write to api@saturday.fit to ask about access. The API needs Pro Coach
+    or higher: below it, a key is refused with ``coach_tier_required`` and an OAuth token gets
+    ``NotFoundError``.
 
     Authenticate with a coach API key (``cp_live_``/``cp_test_``, passed as
     ``api_key``) or an OAuth2 coach-scoped bearer token::

@@ -138,6 +138,15 @@ def test_403_is_permission_denied(make_client):
     assert raised.value.code == "feature_alpha"
 
 
+def test_a_coach_key_raises_coach_keys_closed_while_coach_keys_are_closed(make_client):
+    client = make_client(lambda _: httpx.Response(403, json={"error": {
+        "type": "authorization_error", "code": "coach_keys_closed",
+        "message": "Coach API keys aren't available right now. Write to api@saturday.fit to ask about access."}}))
+    with pytest.raises(PermissionDeniedError) as raised:
+        client.coach.roster()
+    assert (raised.value.status, raised.value.code) == (403, "coach_keys_closed")
+
+
 @pytest.mark.parametrize("call", [
     lambda c: c.knowledge.search("sodium"), lambda c: c.knowledge.list_topics(), lambda c: c.knowledge.get_article("art_1"),
 ], ids=["search", "topics", "article"])
