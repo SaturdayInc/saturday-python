@@ -209,7 +209,7 @@ with Saturday(api_key="sk_test_...") as client:
 | `client.testing` | `simulate_subscription` (test keys only) |
 | `client.meta` | `discovery`, `errors`, `health` |
 | `client.knowledge` | `search`, `list_topics`, `get_article` (behind a feature gate) |
-| `client.coach` | Roster reads, alert and report configuration, coach webhooks and billing reads, with a coach key |
+| `client.coach` | `roster`, `roster_digest`, `fueling_rollup`, `report`, `report_pdf`, `session_detail`, `get_notification_rules`, `set_notification_rules`, `apply_preset`, `get_report_settings`, `set_report_settings`, `list_webhooks`, `register_webhook`, `delete_webhook`, `disable_webhook`, `enable_webhook`, `seat_state`, `ledger`, `tier_status`, `connect_summary`, `connect_earnings`, `connect_transactions`, `connect_arrangements` (with a coach key) |
 
 Every method returns the API's JSON as plain dictionaries, typed with the TypedDicts in `saturday.types`. Lists keep their array under its name (`athletes`, `activities`) with `pagination["next_cursor"]` to pass back as `cursor`. Batch responses keep request order with failed items left out; match a failure to your input by `errors[i]["index"]`.
 
@@ -285,7 +285,7 @@ with Saturday(api_key="cp_live_...") as client:
 
 ## Errors, retries and limits
 
-Every API error is a `SaturdayError` with `status`, `code`, `message`, `param`, `request_id` and `error_type`. Subclasses: `ValidationError` (400, with `suggestion` for a field the request does not take), `AuthenticationError` (401 for an invalid key or one for the other environment; 403 with code `api_key_revoked` for a revoked key or suspended account), `PermissionDeniedError` (403: `feature_alpha`; `plan_inactive` when the paid plan a key comes with has ended; `resource_limit_exceeded` when the key's athletes are at their limit), `NotFoundError` (404), `ConflictError` (409, with `athlete_id`), `RateLimitError` (429).
+Every API error is a `SaturdayError` with `status`, `code`, `message`, `param`, `request_id` and `error_type`. Subclasses: `ValidationError` (400 or 422, with `suggestion` for a field the request does not take), `AuthenticationError` (401 for an invalid key or one for the other environment; 403 with code `api_key_revoked` for a revoked key or suspended account), `PermissionDeniedError` (403: `feature_alpha`; `insufficient_scope` when the key's scopes don't permit the request; `plan_inactive` when the paid plan a key comes with has ended; `resource_limit_exceeded` when the key's athletes are at their limit; `coach_keys_closed` for a coach key), `NotFoundError` (404), `ConflictError` (409, with `athlete_id`), `RateLimitError` (429). Any other status is a plain `SaturdayError`: 410 (type `invalid_request`), a 5xx, a 2xx that is not JSON (code `invalid_response`), and 0 for a request that got no answer.
 
 ```python
 from saturday import RateLimitError, Saturday, ValidationError

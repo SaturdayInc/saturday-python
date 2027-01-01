@@ -803,7 +803,8 @@ WebhookEventType = Literal[
 ]
 """Event names a partner webhook can register. Registration rejects the whole request on one
 unknown name. subscription.updated and partner.rate_limit_approaching are accepted but never sent
-to a partner webhook."""
+to a partner webhook. concern.detected and athlete.needs_attention are left out on purpose:
+registration accepts them, but they go only to a coach's webhooks (coach.register_webhook)."""
 
 
 class WebhookEvent(TypedDict):

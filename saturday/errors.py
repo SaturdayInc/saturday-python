@@ -129,7 +129,8 @@ class AuthenticationError(SaturdayError):
 
 class PermissionDeniedError(SaturdayError):
     """403: the key cannot use this feature or resource. Read ``code``: ``feature_alpha`` (a feature
-    not yet open to your key), ``plan_inactive`` (the paid Saturday plan this key comes with has
+    not yet open to your key), ``insufficient_scope`` (the key's scopes don't permit the request),
+    ``coach_keys_closed`` (coach API keys are closed for now), ``plan_inactive`` (the paid Saturday plan this key comes with has
     ended; the key works again, with its athletes, once the plan is active),
     ``resource_limit_exceeded`` (the key's athletes are at their limit; write to api@saturday.fit
     to raise it)."""

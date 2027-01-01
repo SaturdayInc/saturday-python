@@ -102,8 +102,8 @@ def test_docstrings_name_permission_denied_error():
 
 def test_readme_resource_table_lists_every_method():
     """Bug: the README's athlete row omitted create_onboarding_link, a public
-    method added in 0.9.0. Every non-coach row must name exactly the
-    resource's public methods (the coach row is a prose summary)."""
+    method added in 0.9.0, and the coach row named none. Every row must name
+    exactly the resource's public methods."""
     import inspect
 
     readme = (Path(__file__).parent.parent / "README.md").read_text()
@@ -115,7 +115,7 @@ def test_readme_resource_table_lists_every_method():
     client = Saturday(api_key="sk_test_fake")
     try:
         for name in ("nutrition", "athletes", "activities", "onboarding", "reference", "infer", "partner",
-                     "webhooks", "organizations", "testing", "meta", "knowledge"):
+                     "webhooks", "organizations", "testing", "meta", "knowledge", "coach"):
             actual = {m for m, _ in inspect.getmembers(getattr(client, name), predicate=inspect.ismethod)
                       if not m.startswith("_")}
             assert rows[name] == actual, f"README row for {name}: table {sorted(rows[name])} != client {sorted(actual)}"
@@ -215,3 +215,12 @@ def test_none_path_segment_is_rejected_before_any_request():
     client = _client(lambda _: pytest.fail("no request should be sent"), max_retries=0)
     with pytest.raises(ValueError, match="Invalid path segment"):
         client.athletes.get(None)
+
+
+@pytest.mark.parametrize("status, klass", [(422, ValidationError), (410, SaturdayError)])
+def test_the_statuses_the_readme_lists_raise_the_class_it_names(status, klass):
+    client = _client(lambda _: httpx.Response(status, json={"error": {
+        "type": "invalid_request", "code": "key_comes_with_plan", "message": "No."}}), max_retries=0)
+    with pytest.raises(SaturdayError) as raised:
+        client.meta.health()
+    assert type(raised.value) is klass and raised.value.status == status
