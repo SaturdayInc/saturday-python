@@ -130,6 +130,23 @@ class LegPrescription(TypedDict):
     fluid_ml_per_hr: float
 
 
+class AthleteRates(TypedDict):
+    """An activity's plan at hourly rates the athlete set in the Saturday app. These are the amounts
+    the athlete's bottles and recipe are made to; the rest of the prescription stays Saturday's plan.
+    Only the athlete can set them, in the app: no request takes one."""
+
+    # The rates that are the athlete's. "sodium" is included when it follows a fluid rate they set.
+    # The others are Saturday's.
+    set: List[Literal["fluid", "sodium", "carbs"]]
+    set_by: Literal["athlete"]
+    total_carb_g: int
+    total_sodium_mg: int
+    total_fluid_ml: int
+    carb_g_per_hr: float
+    sodium_mg_per_hr: float
+    fluid_ml_per_hr: float
+
+
 class CalculateLeg(TypedDict):
     """One leg of a brick or triathlon on a calculate request. The legs together may be at most 2160 minutes."""
 
@@ -227,6 +244,9 @@ class ActivityPrescription(_ActivityPrescriptionRequired, total=False):
     # A brick or triathlon with exact numbers: each leg's share, in the order of the activity's
     # legs. Absent for a single sport and on a prescription of ranges.
     legs: List[LegPrescription]
+    # Read-only. Present when the athlete set their own hourly rates for this activity in the
+    # Saturday app.
+    athlete_rates: AthleteRates
 
 
 class PrescriptionEnvelope(_CalculationRequired, TrialMetadata, total=False):

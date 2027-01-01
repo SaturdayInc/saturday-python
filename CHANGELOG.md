@@ -5,6 +5,7 @@
 Added:
 
 - `CoachSeatState` gains `volume_athlete_count`: the athletes counted toward the volume discount, which are the included seats in use plus `coach_paid_count`.
+- `AthleteRates` and `athlete_rates` on `ActivityPrescription`: the activity's plan at hourly rates the athlete set in the Saturday app, read-only. The rest of the prescription stays Saturday's plan.
 
 ## 0.11.0
 

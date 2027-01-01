@@ -32,6 +32,10 @@ PROFILE = CONTRACTS["fueling_profile_on"]["profile"]
 TRIAL = {k: CONTRACTS["nutrition_trial"][k] for k in ("tier_source", "trial_ends_at", "trial_calls_remaining_today")}
 BATCH_SUMMARY = {k: CONTRACTS["batch_partial"][k] for k in ("total", "succeeded", "failed", "request_id", "errors")}
 
+# CONSTRUCTED: no fixture here has an activity whose athlete set hourly rates in the Saturday app.
+ATHLETE_RATES = {"set": ["fluid", "sodium", "carbs"], "set_by": "athlete", "total_carb_g": 240, "total_sodium_mg": 2533,
+                 "total_fluid_ml": 2400, "carb_g_per_hr": 90, "sodium_mg_per_hr": 950, "fluid_ml_per_hr": 900}
+
 # model name -> a realistic instance, extracted from the fixtures above.
 INSTANCES = {
     "ActivityLeg": LIVE["activity_brick"]["legs"][0],
@@ -94,6 +98,7 @@ INSTANCES = {
     "CalculateLeg": {"activity_type": "bike", "duration_min": 90, "intensity_level": 6, "thermal_stress_level": 6},
     "ImportActivityRequest": {"type": "run", "duration_min": 45, "intensity_level": 5,
                               "meal_before_min": 120, "is_race_event": False, "external_id": "partner-act"},
+    "AthleteRates": ATHLETE_RATES,
     # CONSTRUCTED from saturday/types.py: no fixture in this repository
     # contains an instance (no recorded prep answer carries gear, no product
     # teaser with categories was recorded, and no sync, seat subscription or
@@ -134,6 +139,14 @@ def test_model_instance_matches_its_typed_dict(name):
     assert matches(instance, model), f"{name} instance does not match its TypedDict"
     assert model(**instance) == instance
     assert type(model(**instance)) is dict
+
+
+def test_a_stored_prescription_carries_the_athletes_rates_beside_saturdays_plan():
+    stored = CONTRACTS["stored_exact"]
+    with_rates = {**stored, "prescription": {**stored["prescription"], "athlete_rates": ATHLETE_RATES}}
+    assert matches(with_rates, T.StoredPrescriptionResponse)
+    assert not matches({**ATHLETE_RATES, "set": ["heat"]}, T.AthleteRates)
+    assert not matches({**ATHLETE_RATES, "set_by": "coach"}, T.AthleteRates)
 
 
 @pytest.mark.parametrize("name", sorted(LITERALS))
