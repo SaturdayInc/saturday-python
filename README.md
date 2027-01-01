@@ -271,7 +271,7 @@ with Saturday(api_key=os.environ["SATURDAY_API_KEY"]) as client:
     print(delivery["status"], delivery["status_code"])
 ```
 
-Verify every delivery before you act on it. Pass the raw body, exactly as received, with the `X-Saturday-Signature` header and the stored secret; a bad or stale (over 5 minutes) signature raises `WebhookSignatureError`:
+Verify every delivery on its raw body before you trust it. `verify_webhook` checks the `X-Saturday-Signature` header against your signing secret, in constant time and within 5 minutes of its `t`, and returns the parsed event; it raises `WebhookSignatureError` otherwise. Pass the body as received (`bytes` or a `str`); parsed and re-serialized JSON produces different bytes and fails verification.
 
 ```python
 from typing import Optional
@@ -289,7 +289,7 @@ def on_delivery(raw_body: bytes, signature_header: Optional[str], secret: str) -
 print(on_delivery(b"{}", None, "secret"))
 ```
 
-See [Webhooks](https://docs.saturday.fit/guides/webhooks) for the events.
+See [Webhooks](https://docs.saturday.fit/guides/webhooks) for the events and the signing scheme.
 
 ## Coach alert rules
 
@@ -346,7 +346,7 @@ A `RateLimitError`'s `code` says which limit was hit:
 | `distinct_lookup_daily_limit_reached` | Your daily budget of distinct product lookups; repeat lookups keep working | Same |
 | `simulated_subscriber_daily_limit_reached` | Test environment: your key has marked its day's athletes with `testing.simulate_subscription`; athletes already marked keep their simulated subscription | Same |
 
-A 5xx, a timeout or a dropped connection is retried after its `Retry-After` (usually 5 seconds) or after 1 s, 2 s and 4 s, up to `max_retries` times, except on a `POST` that creates or changes a record (an athlete, an activity, an import, a webhook), since the server may have done the write; a connection that was never made is retried on those routes too, and the calculation, product, label-reading, inference, prep, export and onboarding-link `POST`s are retried. The client never sleeps longer than 30 seconds inside one call. `client.partner.get()` shows your limits and `client.partner.usage()` what you have used.
+A 5xx, a timeout, or a connection that got no answer (`status` 0, code `timeout` or `connection_error`) is retried after its `Retry-After` (usually 5 seconds) or after 1 s, 2 s and 4 s, up to `max_retries` times, except on a `POST` that creates or changes a record (an athlete, an activity, an import, a webhook), since the server may have done the write; a connection that was never made is retried on those routes too, and the calculation, product, label-reading, inference, prep, export and onboarding-link `POST`s are retried. The client never sleeps longer than 30 seconds inside one call. `client.partner.get()` shows your limits and `client.partner.usage()` what you have used.
 
 ## Configuration
 
@@ -364,7 +364,7 @@ client = Saturday(
 delegated = Saturday(api_key="sk_live_...", bearer_token="eyJ...")
 ```
 
-Partner keys start `sk_live_` or `sk_test_`; coach keys start `cp_live_` or `cp_test_`, and are closed for now. Each environment refuses the other's keys, so without `base_url` the client picks it from the key: `https://test-api.saturday.fit` for a test key and `https://api.saturday.fit` for a live key. A test key reaches the test environment, where `client.testing.simulate_subscription(athlete_id)` gives an athlete the full tier: by default up to 10 athletes a key a UTC day, each with up to 100 exact answers over 3 distinct profiles, then ranges with `simulated_limit_reached`. The client holds a connection pool: use it as a context manager or call `close()`.
+Partner keys start `sk_live_` or `sk_test_`; coach keys start `cp_live_` or `cp_test_`, and are closed for now. The client sends a test key to the test environment (`https://test-api.saturday.fit`) and a live key to production (`https://api.saturday.fit`) unless you set `base_url`; a key sent to the other environment is refused with `invalid_api_key`. In the test environment `client.testing.simulate_subscription(athlete_id)` gives an athlete the full tier: by default up to 10 athletes a key a UTC day, each with up to 100 exact answers over 3 distinct profiles, then ranges with `simulated_limit_reached`. The client holds a connection pool: use it as a context manager or call `close()`.
 
 ## Athlete profile sharing
 
