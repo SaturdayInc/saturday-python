@@ -342,8 +342,10 @@ class _NutritionResource:
         return self._client.request("POST", "/v1/nutrition/products/compare", json=request)
 
     def extract(self, **request: Any) -> Dict[str, Any]:
-        """Read a nutrition label from one photo in ``image_base64`` or up to 10 in ``images_base64``.
-        Send raw base64. A nonempty list takes precedence. A key with paid Saturday access can call this."""
+        """Read a nutrition label from photos of one product: one in ``image_base64``, or up to 10 in
+        ``images_base64``, as raw base64 in a body of at most 1 MiB. When the answer has ``rejected``
+        or ``unsupported`` true, show ``rejection_reason`` or ``unsupported_message``. Optional:
+        ``barcode``, and ``label_region`` (a two-letter country code)."""
         return self._client.request("POST", "/v1/nutrition/extract", json=request)
 
 

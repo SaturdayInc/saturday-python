@@ -219,7 +219,9 @@ Every timestamp a partner key receives is an integer of Unix seconds: on athlete
 
 To bring in an athlete's workouts from another platform, send them with `activities.import_activities`: Saturday no longer takes a platform's access token from you.
 
-A key you make at saturday.fit/api has every calculation, prep and inference route open. Knowledge sits behind a [feature gate](https://docs.saturday.fit/guides/feature-gates): until it is open for your key, its routes answer `404` (`NotFoundError`) while the feature is in stealth, or `403` with code `feature_alpha` (`PermissionDeniedError`) while it is in alpha. Write to api@saturday.fit to ask about access.
+`nutrition.extract` reads a nutrition label from photos of one product: one in `image_base64`, or up to 10 in `images_base64`, as raw base64 in a body of at most 1 MiB. When the answer has `rejected` or `unsupported` true, show `rejection_reason` or `unsupported_message`. See [Read a nutrition label](https://docs.saturday.fit/guides/prep-and-products#read-a-nutrition-label).
+
+A key you make at saturday.fit/api has every calculation, prep, inference and label-reading route open. Knowledge sits behind a [feature gate](https://docs.saturday.fit/guides/feature-gates): until it is open for your key, its routes answer `404` (`NotFoundError`) while the feature is in stealth, or `403` with code `feature_alpha` (`PermissionDeniedError`) while it is in alpha. Write to api@saturday.fit to ask about access.
 
 ## Your own athlete ids
 

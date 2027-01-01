@@ -177,3 +177,16 @@ def test_create_api_key_sends_the_environment_only_when_given(options, body):
 
     _client(answer, max_retries=0).partner.create_api_key("ci", **options)
     assert seen == [body]
+
+
+@pytest.mark.parametrize("status, message, klass", [
+    (400, "Send at least one photo", ValidationError),
+    (502, "Could not read the label", SaturdayError),
+])
+def test_string_error_keeps_its_message(status, message, klass):
+    """Bug: label reading can answer with a string in ``error``; the error
+    said only ``HTTP <status>``."""
+    client = _client(lambda _: httpx.Response(status, json={"error": message}), max_retries=0)
+    with pytest.raises(klass) as raised:
+        client.nutrition.extract(images_base64=[])
+    assert (raised.value.status, raised.value.code, raised.value.message) == (status, "unknown", message)

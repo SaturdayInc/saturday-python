@@ -57,6 +57,9 @@ class SaturdayError(Exception):
         if isinstance(error_body, dict):
             raw_detail = error_body.get("error", error_body)
             detail = raw_detail if isinstance(raw_detail, dict) else {}
+            # Label reading can answer with a string in error.
+            if isinstance(raw_detail, str) and raw_detail.strip():
+                detail = {"message": raw_detail[:200]}
         else:
             detail = {}
         message = detail.get("message")
