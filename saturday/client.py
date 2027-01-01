@@ -427,8 +427,7 @@ class _AthletesResource:
         The athlete and everything stored under them are deleted (activities, prescriptions,
         feedback, consent records, usage logs) with the athlete's link to a Saturday account. A linked
         athlete's own Saturday account is not changed. A ``SaturdayError`` with status 503 and code
-        ``provider_erasure_incomplete`` means a connection could not be revoked yet and nothing was
-        deleted: call ``erase`` again.
+        ``provider_erasure_incomplete`` means nothing was deleted yet: call ``erase`` again.
         """
         self._client.request("POST", f"/v1/athletes/{_seg(athlete_id)}/delete")
 
