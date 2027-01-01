@@ -11,7 +11,7 @@ from __future__ import annotations
 import math
 import re
 import time
-from typing import Any, Dict, List, Optional, Sequence, Union
+from typing import Any, Dict, List, Literal, Optional, Sequence, Union
 from urllib.parse import quote, urlparse
 
 import httpx
@@ -597,11 +597,16 @@ class _PartnerResource:
     def list_api_keys(self) -> ApiKeyListResponse:
         return self._client.request("GET", "/v1/partner/api-keys")
 
-    def create_api_key(self, name: str, *, scopes: Optional[List[str]] = None) -> CreatedApiKey:
-        """Create a key. The response's ``key`` is shown once."""
+    def create_api_key(
+        self, name: str, *, scopes: Optional[List[str]] = None, environment: Optional[Literal["live", "test"]] = None
+    ) -> CreatedApiKey:
+        """Create a key. The response's ``key`` is shown once. ``environment`` defaults to that of the
+        host you call; the other one is refused with a ``ValidationError`` of code ``invalid_value``."""
         body: Dict[str, Any] = {"name": name}
         if scopes is not None:
             body["scopes"] = scopes
+        if environment is not None:
+            body["environment"] = environment
         return self._client.request("POST", "/v1/partner/api-keys", json=body)
 
     def revoke_api_key(self, key_id: str) -> None:

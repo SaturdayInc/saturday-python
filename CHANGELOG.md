@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+Added:
+
+- `partner.create_api_key` takes `environment` (`live` or `test`). Left out, the key takes the environment of the host you call, as before.
+
 Fixed:
 
 - A 403 response with type `authentication_error` (a revoked key or suspended account, code `api_key_revoked`) now raises `AuthenticationError` with `status` 403; it raised `PermissionDeniedError`. Authorization 403s still raise `PermissionDeniedError`.

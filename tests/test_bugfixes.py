@@ -4,6 +4,7 @@ Each test here failed against the code as found; the paired fix keeps the
 public API unchanged. The bug each test pins is stated in its docstring.
 """
 
+import json
 import re
 from pathlib import Path
 
@@ -160,3 +161,19 @@ def test_revoked_key_is_an_authentication_error():
         client.meta.health()
     assert not isinstance(raised.value, PermissionDeniedError)
     assert (raised.value.status, raised.value.code) == (403, "api_key_revoked")
+
+
+@pytest.mark.parametrize("options, body", [
+    ({}, {"name": "ci"}),
+    ({"environment": "test"}, {"name": "ci", "environment": "test"}),
+    ({"environment": "live", "scopes": ["read"]}, {"name": "ci", "environment": "live", "scopes": ["read"]}),
+])
+def test_create_api_key_sends_the_environment_only_when_given(options, body):
+    seen = []
+
+    def answer(request):
+        seen.append(json.loads(request.content))
+        return httpx.Response(201, json={})
+
+    _client(answer, max_retries=0).partner.create_api_key("ci", **options)
+    assert seen == [body]
